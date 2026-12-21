@@ -86,6 +86,7 @@ function uiOpacity(d) { document.documentElement.style.setProperty('--o', Math.m
 function hudData(h) {
   Object.assign($('#hud').style, {left: h.x + 'px', top: h.y + 'px', width: h.w + 'px'});
   for (const row of document.querySelectorAll('[data-bar]')) {
+    if (h.labels && h.labels[row.dataset.bar]) row.querySelector(".mid span").textContent = h.labels[row.dataset.bar];
     const v = h[row.dataset.bar];
     row.querySelector('b').textContent = v;
     row.querySelector('i').style.transform = `scaleX(${v / 100})`;
