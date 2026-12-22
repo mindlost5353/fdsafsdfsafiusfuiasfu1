@@ -50,9 +50,20 @@ local function optimize(el, x, y, z)
         setElementDimension(el, HIDDEN)
         return true
     end
-    local g = groundZ(x, y, z + 0.5, el)
-    if not g then return false end
-    if onRoof(x, y, z, el) then
+    local base = getElementDistanceFromCentreOfMassToBaseOfModel(el)
+    if not base then return false end
+    local bottom = z - base
+    local floor = groundZ(x, y, bottom + 0.3, el) -- опора под основанием
+    local target
+    if floor and math.abs(bottom - floor) <= CFG.tolerance then
+        target = floor -- стоит нормально (в том числе внутри здания)
+    else
+        -- земля выше основания = объект зарыт
+        local up = groundZ(x, y, z + 2.5, el)
+        if up and up > bottom + CFG.tolerance then target = up else target = floor end
+    end
+    if not target then return false end -- коллизия ещё не прогрузилась
+    if onRoof(x, y, target + base, el) then
         setElementDimension(el, HIDDEN)
         return true
     end
@@ -61,8 +72,11 @@ local function optimize(el, x, y, z)
         local function tilt(a) a = a % 360; return math.min(a, 360 - a) end
         local t = math.max(tilt(rx), tilt(ry))
         if t > 2 and t < 45 then setElementRotation(el, 0, 0, rz) end
-        local base = getElementDistanceFromCentreOfMassToBaseOfModel(el)
-        if base and math.abs(z - base - g) > CFG.tolerance then setElementPosition(el, x, y, g + base) end
+    end
+    local diff = target - bottom
+    -- декор выравниваем всегда; остальное поднимаем, только если зарыто заметно
+    if (decor and math.abs(diff) > CFG.tolerance) or (not decor and diff > math.max(0.4, base * 0.6)) then
+        setElementPosition(el, x, y, target + base)
     end
     return true
 end
