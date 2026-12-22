@@ -4,7 +4,6 @@ local done = setmetatable({}, { __mode = "k" })
 
 local function ignored(el, x, y)
     if isElementAttached(el) or CFG.ignoreModels[getElementModel(el)] then return true end
-    if (getElementRadius(el) or 0) > CFG.maxRadius then return true end
     for _, b in ipairs(CFG.protected) do
         if (x - b[1])^2 + (y - b[2])^2 < CFG.protectRadius^2 then return true end
     end
@@ -25,17 +24,38 @@ local function groundZ(x, y, z, self)
     return hit and hz
 end
 
--- крыша: почти со всех сторон земля заметно ниже
+-- крыша: идём от объекта в 16 сторон и ищем резкий обрыв (край здания).
+-- Склон холма понижается плавно и крышей не считается.
+local STEP, RANGE = 3, 90
+local roofCache = {}
 local function onRoof(x, y, z, self)
-    for _, r in ipairs({ 12, 28 }) do
-        local lower = 0
-        for a = 0, 315, 45 do
-            local g = groundZ(x + math.cos(math.rad(a)) * r, y + math.sin(math.rad(a)) * r, z + 1, self)
-            if g and z - g > CFG.roofHeight then lower = lower + 1 end
+    local key = math.floor(x / 8) .. ":" .. math.floor(y / 8) .. ":" .. math.floor(z / 2)
+    if roofCache[key] ~= nil then return roofCache[key] end
+    local edges = 0
+    for i = 0, 15 do
+        local a = math.rad(i * 22.5)
+        local prev = z
+        for r = STEP, RANGE, STEP do
+            local g = groundZ(x + math.cos(a) * r, y + math.sin(a) * r, prev + 6, self)
+            if not g then break end
+            if prev - g > CFG.roofHeight and z - g > CFG.roofHeight then
+                edges = edges + 1
+                break
+            end
+            prev = g
         end
-        if lower >= 6 then return true end
     end
-    return false
+    local roof = edges >= 9
+    roofCache[key] = roof
+    return roof
+end
+
+-- здание из добавленного маппинга: крупное и высокое
+local function isBuilding(el)
+    local x1, y1, z1, x2, y2, z2 = getElementBoundingBox(el)
+    if not x1 then return false end
+    local w, l, h = x2 - x1, y2 - y1, z2 - z1
+    return h > 4 and math.max(w, l) > 8 and math.min(w, l) > 5
 end
 
 local function keep(x, y)
@@ -45,6 +65,18 @@ end
 -- возвращает false, если коллизия ещё не прогрузилась и объект надо проверить позже
 local function optimize(el, x, y, z)
     if ignored(el, x, y) then return true end
+    if getElementType(el) == "vehicle" then
+        -- только замороженные пустые декорации, и только с крыш
+        if not isElementFrozen(el) or next(getVehicleOccupants(el) or {}) then return true end
+        local g = groundZ(x, y, z + 0.5, el)
+        if not g then return false end
+        if onRoof(x, y, g + 1, el) then setElementDimension(el, HIDDEN) end
+        return true
+    end
+    if isBuilding(el) then
+        setElementDimension(el, HIDDEN)
+        return true
+    end
     local decor = CFG.decor[getElementModel(el)]
     if decor and not keep(x, y) then
         setElementDimension(el, HIDDEN)
@@ -63,7 +95,7 @@ local function optimize(el, x, y, z)
         if up and up > bottom + CFG.tolerance then target = up else target = floor end
     end
     if not target then return false end -- коллизия ещё не прогрузилась
-    if onRoof(x, y, target + base, el) then
+    if onRoof(x, y, target, el) then
         setElementDimension(el, HIDDEN)
         return true
     end
@@ -85,15 +117,21 @@ end
 setTimer(function()
     if getElementInterior(localPlayer) ~= 0 or getElementDimension(localPlayer) ~= 0 then return end
     local px, py, pz = getCameraMatrix()
-    local budget = 6
-    for _, el in ipairs(getElementsByType("object", root, true)) do
-        if not done[el] and getElementDimension(el) == 0 then
-            local x, y, z = getElementPosition(el)
-            if getDistanceBetweenPoints3D(px, py, pz, x, y, z) < 90 then
-                if optimize(el, x, y, z) then done[el] = true end
-                budget = budget - 1
-                if budget == 0 then break end
+    local budget = 4
+    for _, kind in ipairs({ "object", "vehicle" }) do
+        for _, el in ipairs(getElementsByType(kind, root, true)) do
+            if budget == 0 then return end
+            if not done[el] and getElementDimension(el) == 0 then
+                local x, y, z = getElementPosition(el)
+                if getDistanceBetweenPoints3D(px, py, pz, x, y, z) < 150 then
+                    if optimize(el, x, y, z) then done[el] = true end
+                    budget = budget - 1
+                end
             end
         end
     end
 end, 150, 0)
+
+addEventHandler("onClientResourceStart", resourceRoot, function()
+    outputDebugString("[GroundFix] v3 запущен")
+end)
