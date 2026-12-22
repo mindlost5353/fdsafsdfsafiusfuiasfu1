@@ -20,6 +20,25 @@
   </div>
   <p class="tip"><span>Двойной клик — взять 1 / использовать</span><span>Правый клик — взять всё / использовать</span><span>Shift + клик — вся стопка</span><button data-a="die" class="die">Умереть</button></p>
 </section>
+<section id="box" class="window hidden">
+  <header>
+    <img class="logo" src="../textures/logo.png" alt="">
+    <div class="ttl"><small>Eternity DayZ</small><h1 id="btitle"></h1></div>
+    <button data-b="close" class="x" title="Закрыть"><span id="bkey">J</span> ✕</button>
+  </header>
+  <div class="body">
+    <div class="col" id="bstat"><h2>Состояние</h2><div id="srows"></div><p id="bready"></p></div>
+    <div class="col"><h2 id="stitle"></h2><ul id="store"></ul><small id="sfoot"></small></div>
+    <div class="col"><h2>Инвентарь</h2><ul id="bmine"></ul><small id="bfoot"></small></div>
+  </div>
+  <div class="bdock">
+    <div class="info"><b id="bname"></b><p id="bdesc"></p></div>
+    <div class="qty" title="Количество"><button data-bq="-1">−</button><input id="bamt" value="1" maxlength="3"><button data-bq="1">+</button></div>
+    <button data-b="take">Взять</button><button data-b="takeAll">Взять всё</button>
+    <button data-b="put">Положить</button><button data-b="putAll">Положить всё</button>
+  </div>
+  <p class="tip"><span>Двойной клик — 1 штука</span><span>Правый или Shift + клик — вся стопка</span><span id="bnote"></span><label id="bcheck"><input type="checkbox"><span></span></label><span id="bextra"></span></p>
+</section>
 <section id="hud" class="hud hidden">
   <div class="stat" data-bar="hp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.7-9.4-9.6C1.5 7.8 3.6 5 6.7 5c2.1 0 3.8 1.2 5.3 3.3C13.5 6.2 15.2 5 17.3 5c3.1 0 5.2 2.8 4.1 5.9-1.9 4.9-9.400 9.6-9.400 9.6z"/></svg><div class="mid"><span>Здоровье</span><div class="bar"><i></i></div></div><b></b></div>
   <div class="stat" data-bar="food"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3v7M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17.500 21V3c-2.500 1.500-3.500 4.500-3.500 8 0 1.500 1 2.500 3.500 2.500"/></svg><div class="mid"><span>Голод</span><div class="bar"><i></i></div></div><b></b></div>
