@@ -135,3 +135,21 @@ end, 150, 0)
 addEventHandler("onClientResourceStart", resourceRoot, function()
     outputDebugString("[GroundFix] v3 запущен")
 end)
+
+-- здания и лишний декор скрываем сразу по всей карте: коллизия для этого не нужна
+local function hideEarly()
+    for _, el in ipairs(getElementsByType("object")) do
+        if not done[el] and getElementDimension(el) == 0 then
+            local x, y = getElementPosition(el)
+            local extra = CFG.decor[getElementModel(el)] and not keep(x, y)
+            -- у далёкого объекта размеры могут быть ещё неизвестны, тогда проверим вблизи
+            if (extra or isBuilding(el)) and not ignored(el, x, y) then
+                setElementDimension(el, HIDDEN)
+            end
+        end
+    end
+end
+addEventHandler("onClientResourceStart", resourceRoot, function()
+    hideEarly()
+    setTimer(hideEarly, 3000, 0)
+end)

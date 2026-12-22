@@ -6,7 +6,7 @@ local seen, queue, head = {}, {}, 1
 local function collect()
     for _, el in ipairs(getElementsByType("object")) do -- все объекты, не только рядом
         local m = getElementModel(el)
-        if not seen[m] then
+        if not seen[m] and getElementDimension(el) == 0 then -- скрытое не грузим
             seen[m] = true
             queue[#queue + 1] = m
         end
@@ -24,6 +24,7 @@ addEventHandler("onClientResourceStart", resourceRoot, function()
             if not m then return end
             head = head + 1
             engineSetModelLODDistance(m, DIST)
+            if engineStreamingRequestModel then engineStreamingRequestModel(m, true, false) end -- держим в памяти
         end
     end, 100, 0)
 end)
