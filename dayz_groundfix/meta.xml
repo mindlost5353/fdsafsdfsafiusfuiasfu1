@@ -1,0 +1,8 @@
+<meta>
+    <info name="DayZ GroundFix" type="script" version="1.0.0"/>
+    <script src="config.lua" type="shared"/>
+    <script src="server.lua" type="server"/>
+    <script src="client.lua" type="client" cache="false"/>
+    <script src="optimize.lua" type="client" cache="false"/>
+    <script src="preload.lua" type="client" cache="false"/>
+</meta>
